@@ -6,6 +6,7 @@ from google import genai
 from google.genai import types
 
 from prompt import SYSTEM_PROMPT, REFERENCE_SOLUTION
+from logic import binary_search_trace
 
 st.set_page_config(page_title="LearnMate | Binary Search", page_icon="🧠", layout="centered")
 
@@ -60,7 +61,33 @@ def extract_json(raw):
     return json.loads(raw[start:end+1])
 
 def solution_text():
-    return REFERENCE_SOLUTION
+    steps, index = binary_search_trace(ARRAY, TARGET)
+
+    rows = [
+        "| Iteration | low | high | mid | array[mid] | Decision |",
+        "|---|---:|---:|---:|---:|---|"
+    ]
+
+    for i, step in enumerate(steps, 1):
+        value = step["value"]
+        if step["decision"] == "found":
+            decision = "Target found"
+        elif step["decision"] == "right":
+            decision = f"{value} < {TARGET}, so low = {step['mid'] + 1}"
+        else:
+            decision = f"{value} > {TARGET}, so high = {step['mid'] - 1}"
+
+        rows.append(
+            f"| {i} | {step['low']} | {step['high']} | "
+            f"{step['mid']} | {value} | {decision} |"
+        )
+
+    return (
+        "**Worked solution**\n\n"
+        + "\n".join(rows)
+        + f"\n\n**Final result:** {TARGET} is at index **{index}**. "
+        + f"{len(steps)} middle elements were inspected."
+    )
 
 def finish_with_solution(reason="You asked to see the solution."):
     st.session_state.messages.append({
